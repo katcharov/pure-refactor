@@ -47,6 +47,10 @@ public final class IntellijEngine implements RefactorEngine {
         map.put("lparen-newline", "methodParametersLparenOnNewLine");
         map.put("imports", "importCleanup");
         map.put("code-style", "codeStyleScope");
+        map.put("non-java", "nonJavaUsages");
+        map.put("kotlin-roots", "kotlinRoots");
+        map.put("api-guard", "apiGuard");
+        map.put("groovy-unverified", "groovyUsages");
         RECORDED_SETTINGS = Collections.unmodifiableMap(map);
     }
 
@@ -160,6 +164,10 @@ public final class IntellijEngine implements RefactorEngine {
         }
         result.putIfAbsent("importCleanup", "op-made-unused");
         result.putIfAbsent("codeStyleScope", "per-lookup");
+        result.putIfAbsent("nonJavaUsages", "refuse");
+        result.putIfAbsent("kotlinRoots", "off");
+        result.putIfAbsent("apiGuard", "off");
+        result.putIfAbsent("groovyUsages", "refuse");
         result.putIfAbsent("jdk", "unstated");
         return result;
     }

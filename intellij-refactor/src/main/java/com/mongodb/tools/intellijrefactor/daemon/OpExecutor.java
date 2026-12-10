@@ -49,6 +49,12 @@ public final class OpExecutor {
 
     public static void rename(final Project project, final PsiFile file, final TextRange range, final String newName) {
         PsiNameIdentifierOwner target = nameIdentifierOwnerAt(file, range);
+        if (target instanceof PsiMethod && !((PsiMethod) target).isConstructor()) {
+            ApiGuard.refuseHierarchy(project, (PsiMethod) target);
+        } else if (!(target instanceof com.intellij.psi.PsiParameter)) {
+            ApiGuard.refuse(project, target);
+        }
+        ForeignUsages.refuseUnresolvedMentions(project, "'" + target.getName() + "'", List.of(target));
         RenameRefactoring refactoring = RefactoringFactory.getInstance(project).createRename(target, newName);
         // createRename defaults both to true; the op never claims to touch comments, strings or non-Java files.
         refactoring.setSearchInComments(false);

@@ -311,12 +311,16 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
 
     private Map<String, Object> applyOps(final Project project, final Path projectPath, final List<Map<String, Object>> ops,
             final java.util.Set<Document> changed, final java.util.Set<String> deleted, final boolean relocate) {
+        ForeignUsages.takeGateFiles();
+        ForeignUsages.takeUnverified();
+        List<Object> unverifiedByOp = new ArrayList<>();
         List<Object> applied = new ArrayList<>();
         for (int i = 0; i < ops.size(); i++) {
             Map<String, Object> op = ops.get(i);
             try {
                 PsiFile psiFile = resolveFile(project, projectPath, requireString(op, "file"));
                 applied.add(dispatchOneOp(project, psiFile, op, relocate));
+                unverifiedByOp.add(unverifiedGroovy(projectPath));
             } catch (DaemonException e) {
                 discardUnsavedDocuments("after op " + i + " failed");
                 throw new SequenceOpException(i, e);
@@ -347,10 +351,31 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
             }
         }
         response.put("deletedFiles", new ArrayList<>(deletedFiles));
+        TreeSet<String> gateFiles = new TreeSet<>();
+        for (String absolute : ForeignUsages.takeGateFiles()) {
+            Path path = Path.of(absolute);
+            gateFiles.add(path.startsWith(projectPath) ? projectPath.relativize(path).toString() : path.toString());
+        }
+        response.put("gateFiles", new ArrayList<>(gateFiles));
+        // Per op, the Groovy usages it went ahead with without being able to verify them (groovy-unverified=info).
+        response.put("unverifiedGroovy", unverifiedByOp);
         // Per op, the range it ran on and the text that range covered (re-located ones differ from the request's).
         response.put("applied", applied);
         response.put("engineConfig", registry.engineConfig());
         return response;
+    }
+
+    private static List<Object> unverifiedGroovy(final Path projectPath) {
+        List<Object> list = new ArrayList<>();
+        for (String[] entry : ForeignUsages.takeUnverified()) {
+            Path path = Path.of(entry[0]);
+            Map<String, Object> usage = new LinkedHashMap<>();
+            usage.put("file", path.startsWith(projectPath) ? projectPath.relativize(path).toString() : path.toString());
+            usage.put("line", Long.parseLong(entry[1]));
+            usage.put("kind", entry[2]);
+            list.add(usage);
+        }
+        return list;
     }
 
     private Map<String, Object> dispatchOneOp(final Project project, final PsiFile psiFile, final Map<String, Object> op,
@@ -381,6 +406,7 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
                 checkAnchorContainsRange(psiFile, (String) anchorValue, textRange, range);
             }
             ImportCleanup.begin(generation.importCleanup());
+            OpModes.begin(generation);
             // The documents this op changes, for its import cleanup.
             java.util.Set<Document> opChanged = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             com.intellij.openapi.Disposable opScope = com.intellij.openapi.util.Disposer.newDisposable();

@@ -120,7 +120,7 @@ final class ProjectRegistry {
         BuildModel build = BuildModel.load(path, cacheDir);
         String languageLevel = requested.languageLevel() != null ? requested.languageLevel()
                 : build.languageLevel() != null ? build.languageLevel() : ProjectJdk.defaultLanguageLevel();
-        return StaticProjectModel.computeSpec(path, build, languageLevel, false);
+        return StaticProjectModel.computeSpec(path, build, languageLevel, new GenerationSettings(requested).kotlinRoots());
     }
 
     // requested, with the nullability annotations derived from the project's sources unless it states them.

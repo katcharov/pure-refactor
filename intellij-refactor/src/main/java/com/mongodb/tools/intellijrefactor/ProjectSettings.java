@@ -25,14 +25,45 @@ public final class ProjectSettings {
     public static final String CODE_STYLE_OP_FILE = "op-file";
     /** codeStyleScope: each IntelliJ code path looks its settings up itself (what a record without the setting replays). */
     public static final String CODE_STYLE_PER_LOOKUP = "per-lookup";
+    /** nonJavaUsages: IntelliJ rewrites resolved Groovy/Kotlin usages and unresolved mentions refuse (the default). */
+    public static final String NON_JAVA_IDE_REWRITE = "ide-rewrite";
+    /** nonJavaUsages: any resolved usage outside Java is a refusal (what a record without the setting replays). */
+    public static final String NON_JAVA_REFUSE = "refuse";
+    /**
+     * kotlinRoots: directories that own Kotlin files are source roots, so IntelliJ's K2 resolves Kotlin (the default).
+     */
+    public static final String KOTLIN_ROOTS_ON = "on";
+    /** kotlinRoots: only directories that own Java files are source roots (what a record without the setting replays). */
+    public static final String KOTLIN_ROOTS_OFF = "off";
+
+    /**
+     * apiGuard: a public or protected member of a type visible outside its package, in a main source set and in a
+     * package with no internal segment, is public API: the ops that delete, rename or change its signature refuse it
+     * (the default).
+     */
+    public static final String API_GUARD_INTERNAL_PACKAGES = "internal-packages";
+    /** apiGuard: no op refuses public API (what a record without the setting replays). */
+    public static final String API_GUARD_OFF = "off";
+
+    /**
+     * groovyUsages: a Groovy usage that IntelliJ cannot resolve or an op does not rewrite does not refuse: the op goes
+     * ahead and records it as info (the default).
+     */
+    public static final String GROOVY_USAGES_INFO = "info";
+    /** groovyUsages: such a Groovy usage refuses (what a record without the setting replays). */
+    public static final String GROOVY_USAGES_REFUSE = "refuse";
 
     /** jdk: the record states no project JDK (made before that setting existed): none is checked or stated. */
     public static final String JDK_UNSTATED = "unstated";
 
     private static final Set<String> KEYS = Set.of("jdk", "languageLevel", "nullable", "notNull", "methodParametersWrap",
-            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope");
+            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope", "nonJavaUsages", "kotlinRoots", "apiGuard", "groovyUsages");
     private static final List<String> IMPORT_VALUES = List.of(IMPORTS_UNUSED_IN_CHANGED_FILES, IMPORTS_OP_MADE_UNUSED);
     private static final List<String> CODE_STYLE_SCOPE_VALUES = List.of(CODE_STYLE_OP_FILE, CODE_STYLE_PER_LOOKUP);
+    private static final List<String> KOTLIN_ROOTS_VALUES = List.of(KOTLIN_ROOTS_ON, KOTLIN_ROOTS_OFF);
+    private static final List<String> NON_JAVA_VALUES = List.of(NON_JAVA_IDE_REWRITE, NON_JAVA_REFUSE);
+    private static final List<String> API_GUARD_VALUES = List.of(API_GUARD_INTERNAL_PACKAGES, API_GUARD_OFF);
+    private static final List<String> GROOVY_USAGES_VALUES = List.of(GROOVY_USAGES_INFO, GROOVY_USAGES_REFUSE);
     private static final List<String> WRAP_VALUES = List.of(CODE_STYLE, "do-not-wrap", "wrap-if-long", "chop-down-if-long",
             "wrap-always");
     private static final List<String> LPAREN_VALUES = List.of(CODE_STYLE, "on", "off");
@@ -45,6 +76,10 @@ public final class ProjectSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String nonJavaUsages;
+    private final String kotlinRoots;
+    private final String apiGuard;
+    private final String groovyUsages;
     private final boolean nullabilityStated;
 
     private ProjectSettings(final Map<String, Object> map) {
@@ -70,6 +105,10 @@ public final class ProjectSettings {
         methodParametersLparenOnNewLine = oneOf(map, "methodParametersLparenOnNewLine", LPAREN_VALUES);
         importCleanup = oneOf(map, "importCleanup", IMPORT_VALUES, IMPORTS_UNUSED_IN_CHANGED_FILES);
         codeStyleScope = oneOf(map, "codeStyleScope", CODE_STYLE_SCOPE_VALUES, CODE_STYLE_OP_FILE);
+        nonJavaUsages = oneOf(map, "nonJavaUsages", NON_JAVA_VALUES, NON_JAVA_IDE_REWRITE);
+        kotlinRoots = oneOf(map, "kotlinRoots", KOTLIN_ROOTS_VALUES, KOTLIN_ROOTS_ON);
+        groovyUsages = oneOf(map, "groovyUsages", GROOVY_USAGES_VALUES, GROOVY_USAGES_INFO);
+        apiGuard = oneOf(map, "apiGuard", API_GUARD_VALUES, API_GUARD_INTERNAL_PACKAGES);
     }
 
     private ProjectSettings(final ProjectSettings base, final String nullable, final String notNull) {
@@ -81,6 +120,10 @@ public final class ProjectSettings {
         this.methodParametersLparenOnNewLine = base.methodParametersLparenOnNewLine;
         this.importCleanup = base.importCleanup;
         this.codeStyleScope = base.codeStyleScope;
+        this.nonJavaUsages = base.nonJavaUsages;
+        this.kotlinRoots = base.kotlinRoots;
+        this.groovyUsages = base.groovyUsages;
+        this.apiGuard = base.apiGuard;
         this.nullabilityStated = true;
     }
 
@@ -135,6 +178,26 @@ public final class ProjectSettings {
     /** CODE_STYLE_OP_FILE unless a record made before that setting states CODE_STYLE_PER_LOOKUP. */
     public String codeStyleScope() {
         return codeStyleScope;
+    }
+
+    /** NON_JAVA_IDE_REWRITE unless a record made before that setting states NON_JAVA_REFUSE. */
+    public String nonJavaUsages() {
+        return nonJavaUsages;
+    }
+
+    /** KOTLIN_ROOTS_ON unless a record made before that setting states KOTLIN_ROOTS_OFF. */
+    public String kotlinRoots() {
+        return kotlinRoots;
+    }
+
+    /** API_GUARD_INTERNAL_PACKAGES unless a record made before that setting states API_GUARD_OFF. */
+    public String apiGuard() {
+        return apiGuard;
+    }
+
+    /** GROOVY_USAGES_INFO unless a record made before that setting states GROOVY_USAGES_REFUSE. */
+    public String groovyUsages() {
+        return groovyUsages;
     }
 
     /**

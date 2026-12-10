@@ -24,6 +24,10 @@ public final class GenerationSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String nonJavaUsages;
+    private final String kotlinRoots;
+    private final String groovyUsages;
+    private final String apiGuard;
 
     public GenerationSettings(final ProjectSettings settings) {
         this.nullable = settings.nullable();
@@ -32,6 +36,10 @@ public final class GenerationSettings {
         this.methodParametersLparenOnNewLine = settings.methodParametersLparenOnNewLine();
         this.importCleanup = settings.importCleanup();
         this.codeStyleScope = settings.codeStyleScope();
+        this.nonJavaUsages = settings.nonJavaUsages();
+        this.kotlinRoots = settings.kotlinRoots();
+        this.groovyUsages = settings.groovyUsages();
+        this.apiGuard = settings.apiGuard();
     }
 
     /**
@@ -51,7 +59,34 @@ public final class GenerationSettings {
                 + ";method-parameters-wrap=" + methodParametersWrap
                 + ";lparen-newline=" + methodParametersLparenOnNewLine
                 + (ProjectSettings.IMPORTS_OP_MADE_UNUSED.equals(importCleanup) ? "" : ";imports=" + importCleanup)
-                + (ProjectSettings.CODE_STYLE_PER_LOOKUP.equals(codeStyleScope) ? "" : ";code-style=" + codeStyleScope);
+                + (ProjectSettings.CODE_STYLE_PER_LOOKUP.equals(codeStyleScope) ? "" : ";code-style=" + codeStyleScope)
+                + (ProjectSettings.NON_JAVA_REFUSE.equals(nonJavaUsages) ? "" : ";non-java=" + nonJavaUsages)
+                + (ProjectSettings.KOTLIN_ROOTS_OFF.equals(kotlinRoots) ? "" : ";kotlin-roots=" + kotlinRoots)
+                + (ProjectSettings.API_GUARD_OFF.equals(apiGuard) ? "" : ";api-guard=" + apiGuard)
+                + (ProjectSettings.GROOVY_USAGES_REFUSE.equals(groovyUsages) ? "" : ";groovy-unverified=" + groovyUsages);
+    }
+
+    /** Whether usages outside Java are rewritten by IntelliJ and cross-checked (see ForeignUsages). */
+    public boolean nonJavaIdeRewrite() {
+        return ProjectSettings.NON_JAVA_IDE_REWRITE.equals(nonJavaUsages);
+    }
+
+    /** Whether directories owning Kotlin files are source roots of the model (see StaticProjectModel). */
+    public boolean kotlinRoots() {
+        return ProjectSettings.KOTLIN_ROOTS_ON.equals(kotlinRoots);
+    }
+
+    /**
+     * Whether public API (see ApiGuard) may not be deleted, renamed or have its signature changed by an op (api-
+     * guard=internal-packages).
+     */
+    public boolean apiGuardInternalPackages() {
+        return ProjectSettings.API_GUARD_INTERNAL_PACKAGES.equals(apiGuard);
+    }
+
+    /** Whether Groovy usages an op cannot verify are recorded as info instead of refusing (groovy-unverified=info). */
+    public boolean groovyUnverifiedInfo() {
+        return ProjectSettings.GROOVY_USAGES_INFO.equals(groovyUsages);
     }
 
     /** The importCleanup setting in force (see ImportCleanup). */
