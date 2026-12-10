@@ -65,11 +65,11 @@ class IntellijEngineIntegrationTest {
             RefactorOpsBlock block = CommitMessageFormat.parse(GitUtil.commitMessage(repo, sha)).getBlock();
             assertEquals("intellij", block.getEngineName());
             assertTrue(block.getConfigDigest().startsWith("model=static;lang=JDK_"), block.getConfigDigest());
-            assertTrue(block.getConfigDigest().matches(".*;foreign-overriders=kotlin;conditional-to-if=braces;jdk=JDK_[0-9_]+;classpath=e3b0c44298fc1c14"),
+            assertTrue(block.getConfigDigest().matches(".*;unnecessary-return=inspection-fix;rparen-after-delete=join-lines;lambda-scope=interior;block-blank-lines=formatter-skip-empty;realign-after-delete=formatter;foreign-overriders=kotlin;groovy-layout=on;conditional-to-if=braces;inline-static-imports=source;jdk=JDK_[0-9_]+;classpath=e3b0c44298fc1c14"),
                     "the project JDK is stated: " + block.getConfigDigest());
             assertTrue(block.getConfigDigest().replaceFirst(";jdk=JDK_[0-9_]+;", ";").endsWith(";nullable=org.example.lang.Nullable;notnull=org.example.lang.NonNull;"
                     + "extract-annotations=off;"
-                    + "method-parameters-wrap=code-style;lparen-newline=code-style;imports=unused-in-changed-files;code-style=op-file;constants=jls-15.29;inline-parameter=handler;non-java=ide-rewrite;kotlin-roots=on;api-guard=internal-packages;groovy-unverified=info;foreign-overriders=kotlin;conditional-to-if=braces;classpath=e3b0c44298fc1c14"), block.getConfigDigest());
+                    + "method-parameters-wrap=code-style;lparen-newline=code-style;imports=unused-in-changed-files;code-style=op-file;constants=jls-15.29;inline-parameter=handler;non-java=ide-rewrite;kotlin-roots=on;api-guard=internal-packages;produced-style=inspection-fixes;groovy-unverified=info;unnecessary-return=inspection-fix;rparen-after-delete=join-lines;lambda-scope=interior;block-blank-lines=formatter-skip-empty;realign-after-delete=formatter;foreign-overriders=kotlin;groovy-layout=on;conditional-to-if=braces;inline-static-imports=source;classpath=e3b0c44298fc1c14"), block.getConfigDigest());
 
             IntellijEngine fresh = new IntellijEngine(cache, daemonDir);
             assertTrue(new RefactorOpsHarness(fresh, true, out).validate(sha, repo, false));

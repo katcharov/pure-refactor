@@ -29,9 +29,17 @@ public final class GenerationSettings {
     private final String nonJavaUsages;
     private final String kotlinRoots;
     private final String groovyUsages;
+    private final String producedStyle;
     private final String apiGuard;
+    private final String unnecessaryReturn;
+    private final String rparenAfterDelete;
+    private final String lambdaScope;
+    private final String blockBlankLines;
+    private final String realignAfterDelete;
     private final String foreignOverriders;
+    private final String groovyLayout;
     private final String conditionalToIf;
+    private final String inlineStaticImports;
 
     public GenerationSettings(final ProjectSettings settings) {
         this.nullable = settings.nullable();
@@ -45,9 +53,17 @@ public final class GenerationSettings {
         this.nonJavaUsages = settings.nonJavaUsages();
         this.kotlinRoots = settings.kotlinRoots();
         this.groovyUsages = settings.groovyUsages();
+        this.producedStyle = settings.producedStyle();
         this.apiGuard = settings.apiGuard();
+        this.unnecessaryReturn = settings.unnecessaryReturn();
+        this.rparenAfterDelete = settings.rparenAfterDelete();
+        this.lambdaScope = settings.lambdaScope();
+        this.blockBlankLines = settings.blockBlankLines();
+        this.realignAfterDelete = settings.realignAfterDelete();
         this.foreignOverriders = settings.foreignOverriders();
+        this.groovyLayout = settings.groovyLayout();
         this.conditionalToIf = settings.conditionalToIf();
+        this.inlineStaticImports = settings.inlineStaticImports();
     }
 
     /**
@@ -73,9 +89,17 @@ public final class GenerationSettings {
                 + (ProjectSettings.NON_JAVA_REFUSE.equals(nonJavaUsages) ? "" : ";non-java=" + nonJavaUsages)
                 + (ProjectSettings.KOTLIN_ROOTS_OFF.equals(kotlinRoots) ? "" : ";kotlin-roots=" + kotlinRoots)
                 + (ProjectSettings.API_GUARD_OFF.equals(apiGuard) ? "" : ";api-guard=" + apiGuard)
+                + (ProjectSettings.PRODUCED_STYLE_OFF.equals(producedStyle) ? "" : ";produced-style=" + producedStyle)
                 + (ProjectSettings.GROOVY_USAGES_REFUSE.equals(groovyUsages) ? "" : ";groovy-unverified=" + groovyUsages)
+                + (ProjectSettings.UNNECESSARY_RETURN_OFF.equals(unnecessaryReturn) ? "" : ";unnecessary-return=" + unnecessaryReturn)
+                + (ProjectSettings.RPAREN_AFTER_DELETE_OFF.equals(rparenAfterDelete) ? "" : ";rparen-after-delete=" + rparenAfterDelete)
+                + (ProjectSettings.LAMBDA_SCOPE_OFF.equals(lambdaScope) ? "" : ";lambda-scope=" + lambdaScope)
+                + (ProjectSettings.BLOCK_BLANK_LINES_OFF.equals(blockBlankLines) ? "" : ";block-blank-lines=" + blockBlankLines)
+                + (ProjectSettings.REALIGN_AFTER_DELETE_OFF.equals(realignAfterDelete) ? "" : ";realign-after-delete=" + realignAfterDelete)
                 + (ProjectSettings.FOREIGN_OVERRIDERS_OFF.equals(foreignOverriders) ? "" : ";foreign-overriders=" + foreignOverriders)
-                + (ProjectSettings.CONDITIONAL_TO_IF_CODE_STYLE.equals(conditionalToIf) ? "" : ";conditional-to-if=" + conditionalToIf);
+                + (ProjectSettings.GROOVY_LAYOUT_OFF.equals(groovyLayout) ? "" : ";groovy-layout=" + groovyLayout)
+                + (ProjectSettings.CONDITIONAL_TO_IF_CODE_STYLE.equals(conditionalToIf) ? "" : ";conditional-to-if=" + conditionalToIf)
+                + (ProjectSettings.INLINE_STATIC_IMPORTS_QUALIFIED.equals(inlineStaticImports) ? "" : ";inline-static-imports=" + inlineStaticImports);
     }
 
     /** Whether simplify_literal_condition decides JLS 15.29 constant expressions (see ConditionOps). */
@@ -106,9 +130,63 @@ public final class GenerationSettings {
         return ProjectSettings.API_GUARD_INTERNAL_PACKAGES.equals(apiGuard);
     }
 
+    /**
+     * Whether IntelliJ's lambda inspection fixes are applied to what an op produced (produced-style=inspection-fixes).
+     */
+    public boolean producedStyleFixes() {
+        return ProjectSettings.PRODUCED_STYLE_INSPECTION_FIXES.equals(producedStyle);
+    }
+
+    /**
+     * Whether IntelliJ's unnecessary-return fix is applied to the return; statements an op produced (unnecessary-
+     * return=inspection-fix).
+     */
+    public boolean unnecessaryReturnFix() {
+        return ProjectSettings.UNNECESSARY_RETURN_INSPECTION_FIX.equals(unnecessaryReturn);
+    }
+
+    /**
+     * Whether IntelliJ's Join Lines joins a ) an op's deletion left alone on a line (rparen-after-delete=join-lines).
+     */
+    public boolean rparenJoinLines() {
+        return ProjectSettings.RPAREN_AFTER_DELETE_JOIN_LINES.equals(rparenAfterDelete);
+    }
+
     /** Whether Groovy usages an op cannot verify are recorded as info instead of refusing (groovy-unverified=info). */
     public boolean groovyUnverifiedInfo() {
         return ProjectSettings.GROOVY_USAGES_INFO.equals(groovyUsages);
+    }
+
+    /**
+     * Whether a lambda counts as changed by an op only when an edit of the op lies inside it (a deletion right before
+     * or after it does not) (lambda-scope=interior).
+     */
+    public boolean lambdaScopeInterior() {
+        return ProjectSettings.LAMBDA_SCOPE_INTERIOR.equals(lambdaScope);
+    }
+
+    /**
+     * Whether IntelliJ's formatter, with keep-blank-lines 0, takes the blank line out of the whitespace an op's
+     * deletion left right after a block's opening brace or before its closing brace (block-blank-lines=formatter).
+     */
+    public boolean blockBlankLinesFormatter() {
+        return ProjectSettings.BLOCK_BLANK_LINES_FORMATTER.equals(blockBlankLines) || blockBlankLinesSkipEmpty();
+    }
+
+    /**
+     * Whether that whitespace is found past empty PSI elements (block-blank-lines=formatter-skip-empty; see
+     * MergedWhitespace).
+     */
+    public boolean blockBlankLinesSkipEmpty() {
+        return ProjectSettings.BLOCK_BLANK_LINES_FORMATTER_SKIP_EMPTY.equals(blockBlankLines);
+    }
+
+    /**
+     * Whether IntelliJ's formatter, with the list's alignment on, puts a parameter or argument of a hand-aligned list
+     * back under the first one after an op deleted the element before it (realign-after-delete=formatter).
+     */
+    public boolean realignAfterDeleteFormatter() {
+        return ProjectSettings.REALIGN_AFTER_DELETE_FORMATTER.equals(realignAfterDelete);
     }
 
     /**
@@ -120,11 +198,27 @@ public final class GenerationSettings {
     }
 
     /**
+     * Whether rparen-after-delete and realign-after-delete also work in Groovy files (groovy-layout=on; see
+     * GroovyLayout).
+     */
+    public boolean groovyLayout() {
+        return ProjectSettings.GROOVY_LAYOUT_ON.equals(groovyLayout);
+    }
+
+    /**
      * Whether conditional_to_if adds braces to both branches of the if statement it creates, with IntelliJ's own fix
      * (conditional-to-if=braces).
      */
     public boolean conditionalToIfBraces() {
         return ProjectSettings.CONDITIONAL_TO_IF_BRACES.equals(conditionalToIf);
+    }
+
+    /**
+     * Whether inline_method gives a static member the inlined body used through a static import that import in the
+     * target file (inline-static-imports=source; see InlinedStaticImports).
+     */
+    public boolean inlineStaticImportsSource() {
+        return ProjectSettings.INLINE_STATIC_IMPORTS_SOURCE.equals(inlineStaticImports);
     }
 
     /** The importCleanup setting in force (see ImportCleanup). */

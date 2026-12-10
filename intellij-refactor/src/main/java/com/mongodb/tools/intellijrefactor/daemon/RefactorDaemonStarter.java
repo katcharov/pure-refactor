@@ -409,13 +409,26 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
             OpModes.begin(generation);
             // The documents this op changes, for its import cleanup.
             java.util.Set<Document> opChanged = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            ProducedStyle.Regions produced = new ProducedStyle.Regions();
+            RparenJoin.Tracker removed = new RparenJoin.Tracker();
+            MergedWhitespace.Tracker merged = new MergedWhitespace.Tracker();
+            java.util.Set<String> sourceStaticImports = OpModes.inlineStaticImportsSource() && "inline_method".equals(kind)
+                    ? InlinedStaticImports.ofInlinedMethod(psiFile, textRange) : java.util.Set.of();
             com.intellij.openapi.Disposable opScope = com.intellij.openapi.util.Disposer.newDisposable();
             try {
                 com.intellij.openapi.editor.EditorFactory.getInstance().getEventMulticaster().addDocumentListener(
                         new com.intellij.openapi.editor.event.DocumentListener() {
                             @Override
+                            public void beforeDocumentChange(final com.intellij.openapi.editor.event.DocumentEvent event) {
+                                removed.beforeChange(event.getDocument());
+                            }
+
+                            @Override
                             public void documentChanged(final com.intellij.openapi.editor.event.DocumentEvent event) {
                                 opChanged.add(event.getDocument());
+                                produced.add(event.getDocument(), event.getOffset(), event.getNewLength());
+                                removed.changed(event);
+                                merged.changed(event);
                             }
                         }, opScope);
                 if (!ImportCleanup.opMadeUnusedOnly()) {
@@ -423,6 +436,16 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
                 }
                 Runnable run = () -> {
                     dispatchKind(project, psiFile, op, kind, textRange, generation);
+                    if (OpModes.producedStyle() || OpModes.unnecessaryReturn()) {
+                        ProducedStyle.apply(project, produced, OpModes.producedStyle(), OpModes.unnecessaryReturn());
+                    }
+                    if (OpModes.rparenJoinLines()) {
+                        RparenJoin.apply(project, removed);
+                    }
+                    if (OpModes.blockBlankLinesFormatter() || OpModes.realignAfterDeleteFormatter()) {
+                        MergedWhitespace.apply(project, merged, OpModes.blockBlankLinesFormatter(), OpModes.realignAfterDeleteFormatter());
+                    }
+                    InlinedStaticImports.apply(project, produced, sourceStaticImports);
                 };
                 if (generation.opFileCodeStyle()) {
                     // Every code-style lookup during the op gets the op file's (.editorconfig) style; see

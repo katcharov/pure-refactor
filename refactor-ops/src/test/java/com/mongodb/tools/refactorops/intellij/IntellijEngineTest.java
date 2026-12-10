@@ -48,9 +48,17 @@ class IntellijEngineTest {
         expected.put("nonJavaUsages", "refuse");
         expected.put("kotlinRoots", "off");
         expected.put("apiGuard", "off");
+        expected.put("producedStyle", "off");
         expected.put("groovyUsages", "refuse");
+        expected.put("unnecessaryReturn", "off");
+        expected.put("rparenAfterDelete", "off");
+        expected.put("lambdaScope", "off");
+        expected.put("blockBlankLines", "off");
+        expected.put("realignAfterDelete", "off");
         expected.put("foreignOverriders", "off");
+        expected.put("groovyLayout", "off");
         expected.put("conditionalToIf", "code-style");
+        expected.put("inlineStaticImports", "qualified");
         expected.put("jdk", "unstated");
         assertEquals(expected, engine.settings(), "a record without imports= replays each op's import handling of then");
         engine.adoptRecordedConfig("model=static;lang=JDK_1_8;editorconfig-plugin=on;nullable=ide-default;notnull=ide-default;"

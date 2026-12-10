@@ -52,9 +52,17 @@ public final class IntellijEngine implements RefactorEngine {
         map.put("non-java", "nonJavaUsages");
         map.put("kotlin-roots", "kotlinRoots");
         map.put("api-guard", "apiGuard");
+        map.put("produced-style", "producedStyle");
         map.put("groovy-unverified", "groovyUsages");
+        map.put("unnecessary-return", "unnecessaryReturn");
+        map.put("rparen-after-delete", "rparenAfterDelete");
+        map.put("lambda-scope", "lambdaScope");
+        map.put("block-blank-lines", "blockBlankLines");
+        map.put("realign-after-delete", "realignAfterDelete");
         map.put("foreign-overriders", "foreignOverriders");
+        map.put("groovy-layout", "groovyLayout");
         map.put("conditional-to-if", "conditionalToIf");
+        map.put("inline-static-imports", "inlineStaticImports");
         RECORDED_SETTINGS = Collections.unmodifiableMap(map);
     }
 
@@ -176,9 +184,17 @@ public final class IntellijEngine implements RefactorEngine {
         result.putIfAbsent("nonJavaUsages", "refuse");
         result.putIfAbsent("kotlinRoots", "off");
         result.putIfAbsent("apiGuard", "off");
+        result.putIfAbsent("producedStyle", "off");
         result.putIfAbsent("groovyUsages", "refuse");
+        result.putIfAbsent("unnecessaryReturn", "off");
+        result.putIfAbsent("rparenAfterDelete", "off");
+        result.putIfAbsent("lambdaScope", "off");
+        result.putIfAbsent("blockBlankLines", "off");
+        result.putIfAbsent("realignAfterDelete", "off");
         result.putIfAbsent("foreignOverriders", "off");
+        result.putIfAbsent("groovyLayout", "off");
         result.putIfAbsent("conditionalToIf", "code-style");
+        result.putIfAbsent("inlineStaticImports", "qualified");
         result.putIfAbsent("jdk", "unstated");
         return result;
     }
