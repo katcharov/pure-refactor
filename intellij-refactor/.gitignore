@@ -1,0 +1,4 @@
+.gradle/
+build/
+# The IntelliJ Platform Gradle Plugin cache and the run sandbox (IDE config, system/index, logs).
+.intellijPlatform/

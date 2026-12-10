@@ -1,0 +1,7 @@
+# Build output and IDE state; nothing JetBrains-made is ever committed here.
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.DS_Store
