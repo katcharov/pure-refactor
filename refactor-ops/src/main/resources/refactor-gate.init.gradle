@@ -1,0 +1,79 @@
+// Wires the task `refactorCompileGate` in the root project of the target repo's Gradle build: it depends on compiling
+// every source set (`<sourceSet>Classes`, whatever the language) of every project that owns a changed file, and of every
+// project that depends on one of those, transitively.
+
+// Init scripts are applied to nested builds too (buildSrc, included builds), which do not get the command line's project
+// properties: the gate belongs to the root build only.
+if (gradle.parent != null) {
+    return
+}
+def listFile = gradle.startParameter.projectProperties["refactorGateFiles"]
+if (listFile == null) {
+    throw new GradleException("refactor-gate.init.gradle needs -PrefactorGateFiles=<file>")
+}
+
+gradle.rootProject { root ->
+    root.tasks.register("refactorCompileGate")
+}
+
+gradle.projectsEvaluated { g ->
+    def root = g.rootProject
+    def projects = root.allprojects.toList()
+    def ownersOf = { String fileOfPaths ->
+        def result = new TreeSet<String>()
+        new File(fileOfPaths).readLines("UTF-8").findAll { !it.isEmpty() }.each { line ->
+            def file = new File(line).canonicalPath
+            def owner = projects.findAll { file.startsWith(it.projectDir.canonicalPath + File.separator) }
+                    .max { it.projectDir.canonicalPath.length() }
+            if (owner != null) {
+                result.add(owner.path)
+            }
+        }
+        result
+    }
+    def owners = ownersOf(listFile)
+    def additionalFile = g.startParameter.projectProperties["refactorGateAdditionalFiles"]
+    def additionalOwners = additionalFile == null ? new TreeSet<String>() : ownersOf(additionalFile)
+    def dependents = [:].withDefault { new TreeSet<String>() }
+    projects.each { p ->
+        p.configurations.each { c ->
+            c.dependencies.withType(org.gradle.api.artifacts.ProjectDependency).each { d ->
+                def path
+                try {
+                    path = d.path
+                } catch (MissingPropertyException ignored) {
+                    path = d.dependencyProject.path // Gradle before 8.11
+                }
+                dependents[path].add(p.path)
+            }
+        }
+    }
+    def gated = new TreeSet<String>()
+    def pending = new ArrayDeque<String>(owners + additionalOwners)
+    while (!pending.isEmpty()) {
+        def path = pending.poll()
+        if (gated.add(path)) {
+            pending.addAll(dependents[path])
+        }
+    }
+    def gate = root.tasks.named("refactorCompileGate")
+    def checkNames = (g.startParameter.projectProperties["refactorGateTasks"] ?: "").trim().split(/\s+/).findAll { !it.isEmpty() }
+    owners.each { path ->
+        def p = root.project(path)
+        checkNames.each { name ->
+            def task = p.tasks.findByName(name)
+            if (task != null) {
+                println("REFACTOR_GATE_CHECK\t" + path + "\t" + name)
+                gate.configure { it.dependsOn(task) }
+            }
+        }
+    }
+    gated.each { path ->
+        def p = root.project(path)
+        println("REFACTOR_GATE\t" + path)
+        def sourceSets = p.hasProperty("sourceSets") ? p.sourceSets : null
+        if (sourceSets != null) {
+            sourceSets.each { sourceSet -> gate.configure { it.dependsOn(p.tasks.named(sourceSet.classesTaskName)) } }
+        }
+    }
+}
