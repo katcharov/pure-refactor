@@ -469,6 +469,27 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
             case "extract_variable":
                 OpExecutor.extractVariable(project, psiFile, textRange, requireString(op, "name"), generation);
                 break;
+            case "inline_variable":
+                StructuralOps.inlineVariable(project, psiFile, textRange);
+                break;
+            case "inline_method":
+                StructuralOps.inlineMethod(project, psiFile, textRange, optionalBoolean(op, "keepDeclaration"));
+                break;
+            case "change_signature":
+                StructuralOps.changeSignature(project, psiFile, textRange, requireStringList(op, "order"));
+                break;
+            case "inline_field":
+                StructuralOps.inlineField(project, psiFile, textRange);
+                break;
+            case "safe_delete":
+                SafeDeleteOps.safeDelete(project, psiFile, textRange, optionalBoolean(op, "includeOverriders"));
+                break;
+            case "remove_parameter":
+                RemoveParameterOps.removeParameter(project, psiFile, textRange);
+                break;
+            case "inline_parameter":
+                InlineParameterOps.inlineParameter(project, psiFile, textRange);
+                break;
             default:
                 throw new DaemonException("UNSUPPORTED_OP", "unsupported op kind: " + kind);
         }
@@ -524,6 +545,32 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
             throw new DaemonException("BAD_REQUEST", "missing string '" + key + "'");
         }
         return (String) value;
+    }
+
+    private static boolean optionalBoolean(final Map<String, Object> map, final String key) {
+        Object value = map.get(key);
+        if (value == null) {
+            return false;
+        }
+        if (!(value instanceof Boolean)) {
+            throw new DaemonException("BAD_REQUEST", "'" + key + "' must be true or false");
+        }
+        return (Boolean) value;
+    }
+
+    private static List<String> requireStringList(final Map<String, Object> map, final String key) {
+        Object value = map.get(key);
+        if (!(value instanceof List)) {
+            throw new DaemonException("BAD_REQUEST", "missing array '" + key + "'");
+        }
+        List<String> result = new ArrayList<>();
+        for (Object element : (List<?>) value) {
+            if (!(element instanceof String)) {
+                throw new DaemonException("BAD_REQUEST", "'" + key + "' must be an array of strings");
+            }
+            result.add((String) element);
+        }
+        return result;
     }
 
     private static void writeAtomically(final Path file, final String content) throws IOException {

@@ -47,15 +47,18 @@ public final class IntellijEngine implements RefactorEngine {
         map.put("lparen-newline", "methodParametersLparenOnNewLine");
         map.put("imports", "importCleanup");
         map.put("code-style", "codeStyleScope");
+        map.put("inline-parameter", "inlineParameter");
         map.put("non-java", "nonJavaUsages");
         map.put("kotlin-roots", "kotlinRoots");
         map.put("api-guard", "apiGuard");
         map.put("groovy-unverified", "groovyUsages");
+        map.put("foreign-overriders", "foreignOverriders");
         RECORDED_SETTINGS = Collections.unmodifiableMap(map);
     }
 
     static final Set<String> SUPPORTED_OPS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
-            "rename", "extract_method", "extract_variable")));
+            "rename", "extract_method", "inline_method", "extract_variable", "change_signature",
+            "inline_variable", "safe_delete", "inline_field", "remove_parameter", "inline_parameter")));
 
     private final ShadowWorktree shadow;
     private final DaemonClient client;
@@ -164,10 +167,12 @@ public final class IntellijEngine implements RefactorEngine {
         }
         result.putIfAbsent("importCleanup", "op-made-unused");
         result.putIfAbsent("codeStyleScope", "per-lookup");
+        result.putIfAbsent("inlineParameter", "inspection");
         result.putIfAbsent("nonJavaUsages", "refuse");
         result.putIfAbsent("kotlinRoots", "off");
         result.putIfAbsent("apiGuard", "off");
         result.putIfAbsent("groovyUsages", "refuse");
+        result.putIfAbsent("foreignOverriders", "off");
         result.putIfAbsent("jdk", "unstated");
         return result;
     }

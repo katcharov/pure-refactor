@@ -35,6 +35,10 @@ public final class ProjectSettings {
     public static final String KOTLIN_ROOTS_ON = "on";
     /** kotlinRoots: only directories that own Java files are source roots (what a record without the setting replays). */
     public static final String KOTLIN_ROOTS_OFF = "off";
+    /** inlineParameter: the steps of IntelliJ's Inline Parameter handler (the default). */
+    public static final String INLINE_PARAMETER_HANDLER = "handler";
+    /** inlineParameter: the "same value" inspection's pieces (what a record without the setting replays). */
+    public static final String INLINE_PARAMETER_INSPECTION = "inspection";
 
     /**
      * apiGuard: a public or protected member of a type visible outside its package, in a main source set and in a
@@ -56,17 +60,30 @@ public final class ProjectSettings {
     /** jdk: the record states no project JDK (made before that setting existed): none is checked or stated. */
     public static final String JDK_UNSTATED = "unstated";
 
+    /**
+     * foreignOverriders: a safe_delete of a method deletes its Kotlin overriders as their Kotlin declarations and
+     * refuses a Scala declaration of a method of that name (the default).
+     */
+    public static final String FOREIGN_OVERRIDERS_KOTLIN = "kotlin";
+    /**
+     * foreignOverriders: Kotlin overriders are handed to Safe Delete as light methods (left in place) and Scala is
+     * only gated (what a record without the setting replays).
+     */
+    public static final String FOREIGN_OVERRIDERS_OFF = "off";
+
     private static final Set<String> KEYS = Set.of("jdk", "languageLevel", "nullable", "notNull", "methodParametersWrap",
-            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope", "nonJavaUsages", "kotlinRoots", "apiGuard", "groovyUsages");
+            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope", "inlineParameter", "nonJavaUsages", "kotlinRoots", "apiGuard", "groovyUsages", "foreignOverriders");
     private static final List<String> IMPORT_VALUES = List.of(IMPORTS_UNUSED_IN_CHANGED_FILES, IMPORTS_OP_MADE_UNUSED);
     private static final List<String> CODE_STYLE_SCOPE_VALUES = List.of(CODE_STYLE_OP_FILE, CODE_STYLE_PER_LOOKUP);
     private static final List<String> KOTLIN_ROOTS_VALUES = List.of(KOTLIN_ROOTS_ON, KOTLIN_ROOTS_OFF);
     private static final List<String> NON_JAVA_VALUES = List.of(NON_JAVA_IDE_REWRITE, NON_JAVA_REFUSE);
+    private static final List<String> INLINE_PARAMETER_VALUES = List.of(INLINE_PARAMETER_HANDLER, INLINE_PARAMETER_INSPECTION);
     private static final List<String> API_GUARD_VALUES = List.of(API_GUARD_INTERNAL_PACKAGES, API_GUARD_OFF);
     private static final List<String> GROOVY_USAGES_VALUES = List.of(GROOVY_USAGES_INFO, GROOVY_USAGES_REFUSE);
     private static final List<String> WRAP_VALUES = List.of(CODE_STYLE, "do-not-wrap", "wrap-if-long", "chop-down-if-long",
             "wrap-always");
     private static final List<String> LPAREN_VALUES = List.of(CODE_STYLE, "on", "off");
+    private static final List<String> FOREIGNOVERRIDERS_VALUES = List.of(FOREIGN_OVERRIDERS_KOTLIN, FOREIGN_OVERRIDERS_OFF);
 
     private final String jdk;
     private final String languageLevel;
@@ -76,10 +93,12 @@ public final class ProjectSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String inlineParameter;
     private final String nonJavaUsages;
     private final String kotlinRoots;
     private final String apiGuard;
     private final String groovyUsages;
+    private final String foreignOverriders;
     private final boolean nullabilityStated;
 
     private ProjectSettings(final Map<String, Object> map) {
@@ -105,10 +124,12 @@ public final class ProjectSettings {
         methodParametersLparenOnNewLine = oneOf(map, "methodParametersLparenOnNewLine", LPAREN_VALUES);
         importCleanup = oneOf(map, "importCleanup", IMPORT_VALUES, IMPORTS_UNUSED_IN_CHANGED_FILES);
         codeStyleScope = oneOf(map, "codeStyleScope", CODE_STYLE_SCOPE_VALUES, CODE_STYLE_OP_FILE);
+        inlineParameter = oneOf(map, "inlineParameter", INLINE_PARAMETER_VALUES, INLINE_PARAMETER_HANDLER);
         nonJavaUsages = oneOf(map, "nonJavaUsages", NON_JAVA_VALUES, NON_JAVA_IDE_REWRITE);
         kotlinRoots = oneOf(map, "kotlinRoots", KOTLIN_ROOTS_VALUES, KOTLIN_ROOTS_ON);
         groovyUsages = oneOf(map, "groovyUsages", GROOVY_USAGES_VALUES, GROOVY_USAGES_INFO);
         apiGuard = oneOf(map, "apiGuard", API_GUARD_VALUES, API_GUARD_INTERNAL_PACKAGES);
+        foreignOverriders = oneOf(map, "foreignOverriders", FOREIGNOVERRIDERS_VALUES, FOREIGN_OVERRIDERS_KOTLIN);
     }
 
     private ProjectSettings(final ProjectSettings base, final String nullable, final String notNull) {
@@ -120,10 +141,12 @@ public final class ProjectSettings {
         this.methodParametersLparenOnNewLine = base.methodParametersLparenOnNewLine;
         this.importCleanup = base.importCleanup;
         this.codeStyleScope = base.codeStyleScope;
+        this.inlineParameter = base.inlineParameter;
         this.nonJavaUsages = base.nonJavaUsages;
         this.kotlinRoots = base.kotlinRoots;
         this.groovyUsages = base.groovyUsages;
         this.apiGuard = base.apiGuard;
+        this.foreignOverriders = base.foreignOverriders;
         this.nullabilityStated = true;
     }
 
@@ -180,6 +203,11 @@ public final class ProjectSettings {
         return codeStyleScope;
     }
 
+    /** INLINE_PARAMETER_HANDLER unless a record made before that setting states INLINE_PARAMETER_INSPECTION. */
+    public String inlineParameter() {
+        return inlineParameter;
+    }
+
     /** NON_JAVA_IDE_REWRITE unless a record made before that setting states NON_JAVA_REFUSE. */
     public String nonJavaUsages() {
         return nonJavaUsages;
@@ -193,6 +221,11 @@ public final class ProjectSettings {
     /** API_GUARD_INTERNAL_PACKAGES unless a record made before that setting states API_GUARD_OFF. */
     public String apiGuard() {
         return apiGuard;
+    }
+
+    /** FOREIGN_OVERRIDERS_KOTLIN unless a record made before that setting states FOREIGN_OVERRIDERS_OFF. */
+    public String foreignOverriders() {
+        return foreignOverriders;
     }
 
     /** GROOVY_USAGES_INFO unless a record made before that setting states GROOVY_USAGES_REFUSE. */

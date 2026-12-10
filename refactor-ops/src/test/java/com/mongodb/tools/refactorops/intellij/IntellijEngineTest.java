@@ -43,10 +43,12 @@ class IntellijEngineTest {
         expected.put("methodParametersLparenOnNewLine", "on");
         expected.put("importCleanup", "op-made-unused");
         expected.put("codeStyleScope", "per-lookup");
+        expected.put("inlineParameter", "inspection");
         expected.put("nonJavaUsages", "refuse");
         expected.put("kotlinRoots", "off");
         expected.put("apiGuard", "off");
         expected.put("groovyUsages", "refuse");
+        expected.put("foreignOverriders", "off");
         expected.put("jdk", "unstated");
         assertEquals(expected, engine.settings(), "a record without imports= replays each op's import handling of then");
         engine.adoptRecordedConfig("model=static;lang=JDK_1_8;editorconfig-plugin=on;nullable=ide-default;notnull=ide-default;"

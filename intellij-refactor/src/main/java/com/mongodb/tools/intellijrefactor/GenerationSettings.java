@@ -24,10 +24,12 @@ public final class GenerationSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String inlineParameter;
     private final String nonJavaUsages;
     private final String kotlinRoots;
     private final String groovyUsages;
     private final String apiGuard;
+    private final String foreignOverriders;
 
     public GenerationSettings(final ProjectSettings settings) {
         this.nullable = settings.nullable();
@@ -36,10 +38,12 @@ public final class GenerationSettings {
         this.methodParametersLparenOnNewLine = settings.methodParametersLparenOnNewLine();
         this.importCleanup = settings.importCleanup();
         this.codeStyleScope = settings.codeStyleScope();
+        this.inlineParameter = settings.inlineParameter();
         this.nonJavaUsages = settings.nonJavaUsages();
         this.kotlinRoots = settings.kotlinRoots();
         this.groovyUsages = settings.groovyUsages();
         this.apiGuard = settings.apiGuard();
+        this.foreignOverriders = settings.foreignOverriders();
     }
 
     /**
@@ -60,10 +64,17 @@ public final class GenerationSettings {
                 + ";lparen-newline=" + methodParametersLparenOnNewLine
                 + (ProjectSettings.IMPORTS_OP_MADE_UNUSED.equals(importCleanup) ? "" : ";imports=" + importCleanup)
                 + (ProjectSettings.CODE_STYLE_PER_LOOKUP.equals(codeStyleScope) ? "" : ";code-style=" + codeStyleScope)
+                + (ProjectSettings.INLINE_PARAMETER_INSPECTION.equals(inlineParameter) ? "" : ";inline-parameter=" + inlineParameter)
                 + (ProjectSettings.NON_JAVA_REFUSE.equals(nonJavaUsages) ? "" : ";non-java=" + nonJavaUsages)
                 + (ProjectSettings.KOTLIN_ROOTS_OFF.equals(kotlinRoots) ? "" : ";kotlin-roots=" + kotlinRoots)
                 + (ProjectSettings.API_GUARD_OFF.equals(apiGuard) ? "" : ";api-guard=" + apiGuard)
-                + (ProjectSettings.GROOVY_USAGES_REFUSE.equals(groovyUsages) ? "" : ";groovy-unverified=" + groovyUsages);
+                + (ProjectSettings.GROOVY_USAGES_REFUSE.equals(groovyUsages) ? "" : ";groovy-unverified=" + groovyUsages)
+                + (ProjectSettings.FOREIGN_OVERRIDERS_OFF.equals(foreignOverriders) ? "" : ";foreign-overriders=" + foreignOverriders);
+    }
+
+    /** Whether inline_parameter runs the steps of IntelliJ's Inline Parameter handler (see InlineParameterOps). */
+    public boolean inlineParameterByHandler() {
+        return ProjectSettings.INLINE_PARAMETER_HANDLER.equals(inlineParameter);
     }
 
     /** Whether usages outside Java are rewritten by IntelliJ and cross-checked (see ForeignUsages). */
@@ -87,6 +98,14 @@ public final class GenerationSettings {
     /** Whether Groovy usages an op cannot verify are recorded as info instead of refusing (groovy-unverified=info). */
     public boolean groovyUnverifiedInfo() {
         return ProjectSettings.GROOVY_USAGES_INFO.equals(groovyUsages);
+    }
+
+    /**
+     * Whether a safe_delete of a method deletes its Kotlin overriders as their Kotlin declarations and refuses a Scala
+     * declaration of a method of that name (foreign-overriders=kotlin).
+     */
+    public boolean foreignOverridersKotlin() {
+        return ProjectSettings.FOREIGN_OVERRIDERS_KOTLIN.equals(foreignOverriders);
     }
 
     /** The importCleanup setting in force (see ImportCleanup). */

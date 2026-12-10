@@ -210,6 +210,38 @@ public final class OpExecutor {
                 + " is not the name of a declaration");
     }
 
+    // The answer to a processor's conflicts dialog: any conflict is REFACTORING_CONFLICT with IntelliJ's own wording.
+    static ConflictsDialogBase refuseConflicts(final String what, final MultiMap<PsiElement, String> conflicts) {
+        throw new DaemonException("REFACTORING_CONFLICT", what + " found conflicts and refused to proceed: "
+                + String.join("; ", conflicts.values()));
+    }
+
+    // The conflicts of an inline processor without "Cannot inline reference from <language>"
+    // (GenericInlineHandler.collectConflicts, reported for a usage in a language with no inliner) of the usages the op
+    // does not inline: with the declaration kept (allLanguages) every non-Java usage, which stays a valid call of the
+    // kept method; otherwise, under groovy-unverified=info, a Groovy usage (ForeignUsages records it as info).
+    static MultiMap<PsiElement, String> withoutUnInlinableUsages(final MultiMap<PsiElement, String> conflicts, final boolean allLanguages) {
+        MultiMap<PsiElement, String> kept = new MultiMap<>();
+        for (java.util.Map.Entry<PsiElement, Collection<String>> entry : conflicts.entrySet()) {
+            PsiElement element = entry.getKey();
+            com.intellij.lang.Language language = element.getLanguage();
+            String other = com.intellij.refactoring.RefactoringBundle.message("dialog.message.cannot.inline.reference.from.0",
+                    language.getDisplayName());
+            boolean skipped = language != com.intellij.lang.java.JavaLanguage.INSTANCE
+                    && (allLanguages || OpModes.groovyInfo() && "Groovy".equals(language.getID()))
+                    && entry.getValue().stream().allMatch(other::equals);
+            if (skipped) {
+                log("inline: leaving the " + language.getDisplayName() + " usage " + element.getText() + " (not inlined)");
+                continue;
+            }
+            kept.putValues(element, entry.getValue());
+        }
+        return kept;
+    }
+
+    static final Runnable NO_DIALOG_TO_CLOSE = () -> {
+    };
+
     // Runs a refactoring (outside any write action of ours) and turns conflicts the processor publishes on
     // REFACTORING_EVENT_TOPIC into REFACTORING_CONFLICT with IntelliJ's own wording - the headless alternative is a
     // modal conflicts dialog that cannot be shown.

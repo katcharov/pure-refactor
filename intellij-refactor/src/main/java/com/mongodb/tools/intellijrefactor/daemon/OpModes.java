@@ -6,14 +6,19 @@ import com.mongodb.tools.intellijrefactor.GenerationSettings;
 // or produces; a record made before a key existed replays the behaviour of then).
 final class OpModes {
 
+    private static volatile boolean inlineParameterByHandler = true;
     private static volatile boolean nonJavaIdeRewrite = true;
     private static volatile boolean groovyInfo = true;
     private static volatile boolean apiGuard = true;
+
+    private static volatile boolean foreignOverridersKotlin = true;
 
     private OpModes() {
     }
 
     static void begin(final GenerationSettings generation) {
+        foreignOverridersKotlin = generation.foreignOverridersKotlin();
+        inlineParameterByHandler = generation.inlineParameterByHandler();
         nonJavaIdeRewrite = generation.nonJavaIdeRewrite();
         groovyInfo = generation.groovyUnverifiedInfo();
         apiGuard = generation.apiGuardInternalPackages();
@@ -23,10 +28,18 @@ final class OpModes {
         return nonJavaIdeRewrite;
     }
 
+    static boolean inlineParameterByHandler() {
+        return inlineParameterByHandler;
+    }
+
     // Whether public API (see ApiGuard) may not be deleted, renamed or have its signature changed by an op (api-
     // guard=internal-packages).
     static boolean apiGuard() {
         return apiGuard;
+    }
+
+    static boolean foreignOverridersKotlin() {
+        return foreignOverridersKotlin;
     }
 
     // Whether Groovy usages an op cannot verify are recorded as info instead of refusing (groovy-unverified=info).
