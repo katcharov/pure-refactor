@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,6 +51,7 @@ class RefactorOpsCliTest {
     @Test
     void opsAndDescribeCoverEveryOpAndEveryExampleParses() throws Exception {
         String list = output(0, "ops");
+        String readme = new String(Files.readAllBytes(Path.of("README.md")), StandardCharsets.UTF_8);
         for (OpCatalog.Entry entry : OpCatalog.entries()) {
             assertTrue(RefactorOp.KNOWN_OPS.contains(entry.op()), entry.op());
             assertTrue(list.contains(entry.op()), entry.op());
@@ -59,6 +62,7 @@ class RefactorOpsCliTest {
             }
             RefactorOp op = RefactorOp.fromJson(com.mongodb.tools.refactorops.json.Json.parse(entry.example()));
             assertEquals(entry.op(), op.getOp());
+            assertTrue(readme.contains(entry.example()), "README.md shows the example of " + entry.op() + ":\n" + entry.example());
         }
     }
 
