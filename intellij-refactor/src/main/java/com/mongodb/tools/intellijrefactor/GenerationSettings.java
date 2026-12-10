@@ -1,0 +1,118 @@
+package com.mongodb.tools.intellijrefactor;
+
+import com.intellij.codeInsight.NullableNotNullManager;
+import com.intellij.ide.util.PropertiesComponent;
+import com.intellij.lang.java.JavaLanguage;
+import com.intellij.openapi.project.Project;
+import com.intellij.psi.codeStyle.CodeStyleSettings;
+import com.intellij.psi.codeStyle.CommonCodeStyleSettings;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The engine's own IntelliJ settings for generated code - the ones that are not taken from the target project's
+ * .editorconfig - derived from ProjectSettings in one place so that digest() (part of the Refactor-Engine-Config
+ * string) cannot drift from what is actually applied.
+ */
+public final class GenerationSettings {
+
+    private final String nullable;
+    private final String notNull;
+    private final String methodParametersWrap;
+    private final String methodParametersLparenOnNewLine;
+    private final String importCleanup;
+    private final String codeStyleScope;
+
+    public GenerationSettings(final ProjectSettings settings) {
+        this.nullable = settings.nullable();
+        this.notNull = settings.notNull();
+        this.methodParametersWrap = settings.methodParametersWrap();
+        this.methodParametersLparenOnNewLine = settings.methodParametersLparenOnNewLine();
+        this.importCleanup = settings.importCleanup();
+        this.codeStyleScope = settings.codeStyleScope();
+    }
+
+    /**
+     * The Refactor-Engine-Config segment describing everything this class applies. imports= is stated only for
+     * ProjectSettings.IMPORTS_UNUSED_IN_CHANGED_FILES: the records made before that setting, which replay with
+     * ProjectSettings.IMPORTS_OP_MADE_UNUSED, have no such entry; likewise code-style= for
+     * ProjectSettings.CODE_STYLE_OP_FILE (older records: ProjectSettings.CODE_STYLE_PER_LOOKUP), constants= for
+     * ProjectSettings.CONSTANTS_JLS (older: ProjectSettings.CONSTANTS_LITERALS), inline-parameter= for
+     * ProjectSettings.INLINE_PARAMETER_HANDLER (older: ProjectSettings.INLINE_PARAMETER_INSPECTION), non-java= for
+     * ProjectSettings.NON_JAVA_IDE_REWRITE (older: ProjectSettings.NON_JAVA_REFUSE), kotlin-roots= for
+     * ProjectSettings.KOTLIN_ROOTS_ON (older: ProjectSettings.KOTLIN_ROOTS_OFF).
+     */
+    public String digest() {
+        return "nullable=" + Objects.toString(nullable, ProjectSettings.IDE_DEFAULT)
+                + ";notnull=" + Objects.toString(notNull, ProjectSettings.IDE_DEFAULT)
+                + ";extract-annotations=off"
+                + ";method-parameters-wrap=" + methodParametersWrap
+                + ";lparen-newline=" + methodParametersLparenOnNewLine
+                + (ProjectSettings.IMPORTS_OP_MADE_UNUSED.equals(importCleanup) ? "" : ";imports=" + importCleanup)
+                + (ProjectSettings.CODE_STYLE_PER_LOOKUP.equals(codeStyleScope) ? "" : ";code-style=" + codeStyleScope);
+    }
+
+    /** The importCleanup setting in force (see ImportCleanup). */
+    public String importCleanup() {
+        return importCleanup;
+    }
+
+    /** Whether the whole op runs with the code style of the file it names (CodeStyle.runWithLocalSettings). */
+    public boolean opFileCodeStyle() {
+        return ProjectSettings.CODE_STYLE_OP_FILE.equals(codeStyleScope);
+    }
+
+    /** Pins the project's nullability configuration (when configured) and Extract Method's annotation toggle. */
+    public void pinNullability(final Project project) {
+        NullableNotNullManager manager = NullableNotNullManager.getInstance(project);
+        if (nullable != null) {
+            manager.setNullables(withAdded(manager.getNullables(), nullable));
+        }
+        if (notNull != null) {
+            manager.setNotNulls(withAdded(manager.getNotNulls(), notNull));
+        }
+        if (nullable != null) {
+            manager.setDefaultNullable(nullable);
+        }
+        if (notNull != null) {
+            manager.setDefaultNotNull(notNull);
+        }
+        PropertiesComponent.getInstance(project).setValue("extractMethod.generateAnnotations", false, true);
+    }
+
+    /** A copy of base (the file's own code style) with the configured overrides applied. */
+    public CodeStyleSettings withOverrides(final CodeStyleSettings base) {
+        CodeStyleSettings settings = base.clone();
+        CommonCodeStyleSettings java = settings.getCommonSettings(JavaLanguage.INSTANCE);
+        switch (methodParametersWrap) {
+            case "do-not-wrap":
+                java.METHOD_PARAMETERS_WRAP = CommonCodeStyleSettings.DO_NOT_WRAP;
+                break;
+            case "wrap-if-long":
+                java.METHOD_PARAMETERS_WRAP = CommonCodeStyleSettings.WRAP_AS_NEEDED;
+                break;
+            case "chop-down-if-long":
+                java.METHOD_PARAMETERS_WRAP = CommonCodeStyleSettings.WRAP_ON_EVERY_ITEM;
+                break;
+            case "wrap-always":
+                java.METHOD_PARAMETERS_WRAP = CommonCodeStyleSettings.WRAP_ALWAYS;
+                break;
+            default:
+                break;
+        }
+        if (!ProjectSettings.CODE_STYLE.equals(methodParametersLparenOnNewLine)) {
+            java.METHOD_PARAMETERS_LPAREN_ON_NEXT_LINE = "on".equals(methodParametersLparenOnNewLine);
+        }
+        return settings;
+    }
+
+    private static String[] withAdded(final List<String> existing, final String added) {
+        List<String> result = new ArrayList<>(existing);
+        if (!result.contains(added)) {
+            result.add(added);
+        }
+        return result.toArray(new String[0]);
+    }
+}

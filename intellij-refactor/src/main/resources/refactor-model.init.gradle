@@ -1,0 +1,44 @@
+// Prints what the daemon needs to know about the target repo's Gradle build, one fact per line: REFACTOR_CP\t<jar> an
+// external dependency jar on a Java compile classpath REFACTOR_PROJECT\t<project path>\t<project dir> every project of
+// the build REFACTOR_LEVEL\t<project path>\t<version> a Java project's sourceCompatibility REFACTOR_SOURCES\t<project
+// path>\t<source set>\t<dir> a source directory of a source set (every language, no resources) This is the whole of the
+// daemon's contact with Gradle: it runs ONCE, as an ordinary external `gradlew` process, outside the IDE, and its output
+// becomes a static IntelliJ project model (see StaticProjectModel).
+
+allprojects { proj ->
+    proj.tasks.register("printRefactorModel") {
+        doLast {
+            println("REFACTOR_PROJECT\t" + proj.path + "\t" + proj.projectDir.absolutePath)
+            def java = proj.extensions.findByName("java")
+            if (java != null) {
+                println("REFACTOR_LEVEL\t" + proj.path + "\t" + java.sourceCompatibility)
+            }
+            def sourceSets = proj.hasProperty("sourceSets") ? proj.sourceSets : null
+            if (sourceSets != null) {
+                sourceSets.each { sourceSet ->
+                    def resources = sourceSet.resources.srcDirs
+                    (sourceSet.allSource.srcDirs - resources).each { dir ->
+                        println("REFACTOR_SOURCES\t" + proj.path + "\t" + sourceSet.name + "\t" + dir.absolutePath)
+                    }
+                }
+            }
+            def names = proj.configurations.names.findAll { it == "compileClasspath" || it.endsWith("CompileClasspath") }.sort()
+            names.each { name ->
+                def configuration = proj.configurations.findByName(name)
+                if (configuration == null || !configuration.canBeResolved) {
+                    return
+                }
+                try {
+                    configuration.incoming.artifactView { view ->
+                        view.lenient(true)
+                        view.componentFilter { id ->
+                            id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                        }
+                    }.files.each { file -> println("REFACTOR_CP\t" + file.absolutePath) }
+                } catch (Exception e) {
+                    println("REFACTOR_CP_ERROR\t" + proj.path + "\t" + name + "\t" + e)
+                }
+            }
+        }
+    }
+}
