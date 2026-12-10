@@ -67,6 +67,12 @@ public final class StructuralOps {
      * mode; the resulting ModCommand is executed in batch.
      */
     public static void inlineVariable(final Project project, final PsiFile file, final TextRange range) {
+        PsiReferenceExpression usage = ReadAction.compute(() -> LocalCleanupOps.localReferenceAt(file, range));
+        if (usage != null) {
+            // The range names one read of the local: Inline Variable's "This reference only".
+            LocalCleanupOps.inlineOneUsage(project, file, usage);
+            return;
+        }
         PsiNameIdentifierOwner owner = OpExecutor.nameIdentifierOwnerAt(file, range);
         if (!(owner instanceof PsiLocalVariable)) {
             throw new DaemonException("RANGE_NOT_RESOLVED", "'" + owner.getName() + "' at " + range + " is not a local variable");

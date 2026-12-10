@@ -43,12 +43,14 @@ class IntellijEngineTest {
         expected.put("methodParametersLparenOnNewLine", "on");
         expected.put("importCleanup", "op-made-unused");
         expected.put("codeStyleScope", "per-lookup");
+        expected.put("constantConditions", "literals");
         expected.put("inlineParameter", "inspection");
         expected.put("nonJavaUsages", "refuse");
         expected.put("kotlinRoots", "off");
         expected.put("apiGuard", "off");
         expected.put("groovyUsages", "refuse");
         expected.put("foreignOverriders", "off");
+        expected.put("conditionalToIf", "code-style");
         expected.put("jdk", "unstated");
         assertEquals(expected, engine.settings(), "a record without imports= replays each op's import handling of then");
         engine.adoptRecordedConfig("model=static;lang=JDK_1_8;editorconfig-plugin=on;nullable=ide-default;notnull=ide-default;"
@@ -67,4 +69,11 @@ class IntellijEngineTest {
         assertThrows(UnsupportedOpException.class, () -> IntellijEngine.requireSupported(op));
     }
 
+    @Test
+    void implementsTheDeletionAndSimplificationOps() throws Exception {
+        for (String kind : new String[] {"safe_delete", "simplify_literal_condition", "inline_field"}) {
+            RefactorOp op = RefactorOp.listFromJson("[{\"op\":\"" + kind + "\",\"file\":\"f\",\"anchor\":\"A\",\"range\":[1,1,1,1]}]").get(0);
+            IntellijEngine.requireSupported(op);
+        }
+    }
 }

@@ -487,8 +487,32 @@ public final class RefactorDaemonStarter implements ApplicationStarter {
             case "remove_parameter":
                 RemoveParameterOps.removeParameter(project, psiFile, textRange);
                 break;
+            case "simplify_literal_condition":
+                ConditionOps.simplifyLiteralCondition(project, psiFile, textRange);
+                break;
             case "inline_parameter":
                 InlineParameterOps.inlineParameter(project, psiFile, textRange);
+                break;
+            case "if_to_conditional":
+                IfToConditionalOps.ifToConditional(project, psiFile, textRange);
+                break;
+            case "conditional_to_if":
+                IfToConditionalOps.conditionalToIf(project, psiFile, textRange);
+                break;
+            case "remove_self_assignment":
+                RedundantStatementOps.removeSelfAssignment(project, psiFile, textRange);
+                break;
+            case "remove_empty_if":
+                RedundantStatementOps.removeEmptyIf(project, psiFile, textRange);
+                break;
+            case "remove_unused_variable":
+                LocalCleanupOps.removeUnusedVariable(project, psiFile, textRange);
+                break;
+            case "join_declaration":
+                LocalCleanupOps.joinDeclaration(project, psiFile, textRange);
+                break;
+            case "remove_redundant_cast":
+                LocalCleanupOps.removeRedundantCast(project, psiFile, textRange);
                 break;
             default:
                 throw new DaemonException("UNSUPPORTED_OP", "unsupported op kind: " + kind);

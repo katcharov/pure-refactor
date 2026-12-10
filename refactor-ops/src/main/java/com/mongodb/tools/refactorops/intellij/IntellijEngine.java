@@ -47,18 +47,22 @@ public final class IntellijEngine implements RefactorEngine {
         map.put("lparen-newline", "methodParametersLparenOnNewLine");
         map.put("imports", "importCleanup");
         map.put("code-style", "codeStyleScope");
+        map.put("constants", "constantConditions");
         map.put("inline-parameter", "inlineParameter");
         map.put("non-java", "nonJavaUsages");
         map.put("kotlin-roots", "kotlinRoots");
         map.put("api-guard", "apiGuard");
         map.put("groovy-unverified", "groovyUsages");
         map.put("foreign-overriders", "foreignOverriders");
+        map.put("conditional-to-if", "conditionalToIf");
         RECORDED_SETTINGS = Collections.unmodifiableMap(map);
     }
 
     static final Set<String> SUPPORTED_OPS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
-            "rename", "extract_method", "inline_method", "extract_variable", "change_signature",
-            "inline_variable", "safe_delete", "inline_field", "remove_parameter", "inline_parameter")));
+            "rename", "extract_method", "inline_method", "extract_variable", "change_signature", "inline_variable",
+            "safe_delete", "simplify_literal_condition", "inline_field", "remove_parameter", "inline_parameter",
+            "if_to_conditional", "conditional_to_if", "remove_self_assignment", "remove_empty_if", "remove_unused_variable",
+            "join_declaration", "remove_redundant_cast")));
 
     private final ShadowWorktree shadow;
     private final DaemonClient client;
@@ -167,12 +171,14 @@ public final class IntellijEngine implements RefactorEngine {
         }
         result.putIfAbsent("importCleanup", "op-made-unused");
         result.putIfAbsent("codeStyleScope", "per-lookup");
+        result.putIfAbsent("constantConditions", "literals");
         result.putIfAbsent("inlineParameter", "inspection");
         result.putIfAbsent("nonJavaUsages", "refuse");
         result.putIfAbsent("kotlinRoots", "off");
         result.putIfAbsent("apiGuard", "off");
         result.putIfAbsent("groovyUsages", "refuse");
         result.putIfAbsent("foreignOverriders", "off");
+        result.putIfAbsent("conditionalToIf", "code-style");
         result.putIfAbsent("jdk", "unstated");
         return result;
     }

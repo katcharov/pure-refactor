@@ -25,6 +25,10 @@ public final class ProjectSettings {
     public static final String CODE_STYLE_OP_FILE = "op-file";
     /** codeStyleScope: each IntelliJ code path looks its settings up itself (what a record without the setting replays). */
     public static final String CODE_STYLE_PER_LOOKUP = "per-lookup";
+    /** constantConditions: simplify_literal_condition also decides JLS 15.29 constant expressions (the default). */
+    public static final String CONSTANTS_JLS = "jls-15.29";
+    /** constantConditions: only the literal grammar (what a record without the setting replays). */
+    public static final String CONSTANTS_LITERALS = "literals";
     /** nonJavaUsages: IntelliJ rewrites resolved Groovy/Kotlin usages and unresolved mentions refuse (the default). */
     public static final String NON_JAVA_IDE_REWRITE = "ide-rewrite";
     /** nonJavaUsages: any resolved usage outside Java is a refusal (what a record without the setting replays). */
@@ -71,10 +75,22 @@ public final class ProjectSettings {
      */
     public static final String FOREIGN_OVERRIDERS_OFF = "off";
 
+    /**
+     * conditionalToIf: conditional_to_if puts braces around both branches of the if statement it creates, with
+     * IntelliJ's "Control flow statement without braces" fix (the default).
+     */
+    public static final String CONDITIONAL_TO_IF_BRACES = "braces";
+    /**
+     * conditionalToIf: the if statement takes the braces the file's code style gives it (ij_java_if_brace_force), as
+     * before that setting existed.
+     */
+    public static final String CONDITIONAL_TO_IF_CODE_STYLE = "code-style";
+
     private static final Set<String> KEYS = Set.of("jdk", "languageLevel", "nullable", "notNull", "methodParametersWrap",
-            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope", "inlineParameter", "nonJavaUsages", "kotlinRoots", "apiGuard", "groovyUsages", "foreignOverriders");
+            "methodParametersLparenOnNewLine", "importCleanup", "codeStyleScope", "constantConditions", "inlineParameter", "nonJavaUsages", "kotlinRoots", "apiGuard", "groovyUsages", "foreignOverriders", "conditionalToIf");
     private static final List<String> IMPORT_VALUES = List.of(IMPORTS_UNUSED_IN_CHANGED_FILES, IMPORTS_OP_MADE_UNUSED);
     private static final List<String> CODE_STYLE_SCOPE_VALUES = List.of(CODE_STYLE_OP_FILE, CODE_STYLE_PER_LOOKUP);
+    private static final List<String> CONSTANTS_VALUES = List.of(CONSTANTS_JLS, CONSTANTS_LITERALS);
     private static final List<String> KOTLIN_ROOTS_VALUES = List.of(KOTLIN_ROOTS_ON, KOTLIN_ROOTS_OFF);
     private static final List<String> NON_JAVA_VALUES = List.of(NON_JAVA_IDE_REWRITE, NON_JAVA_REFUSE);
     private static final List<String> INLINE_PARAMETER_VALUES = List.of(INLINE_PARAMETER_HANDLER, INLINE_PARAMETER_INSPECTION);
@@ -83,6 +99,7 @@ public final class ProjectSettings {
     private static final List<String> WRAP_VALUES = List.of(CODE_STYLE, "do-not-wrap", "wrap-if-long", "chop-down-if-long",
             "wrap-always");
     private static final List<String> LPAREN_VALUES = List.of(CODE_STYLE, "on", "off");
+    private static final List<String> CONDITIONALTOIF_VALUES = List.of(CONDITIONAL_TO_IF_BRACES, CONDITIONAL_TO_IF_CODE_STYLE);
     private static final List<String> FOREIGNOVERRIDERS_VALUES = List.of(FOREIGN_OVERRIDERS_KOTLIN, FOREIGN_OVERRIDERS_OFF);
 
     private final String jdk;
@@ -93,12 +110,14 @@ public final class ProjectSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String constantConditions;
     private final String inlineParameter;
     private final String nonJavaUsages;
     private final String kotlinRoots;
     private final String apiGuard;
     private final String groovyUsages;
     private final String foreignOverriders;
+    private final String conditionalToIf;
     private final boolean nullabilityStated;
 
     private ProjectSettings(final Map<String, Object> map) {
@@ -124,12 +143,14 @@ public final class ProjectSettings {
         methodParametersLparenOnNewLine = oneOf(map, "methodParametersLparenOnNewLine", LPAREN_VALUES);
         importCleanup = oneOf(map, "importCleanup", IMPORT_VALUES, IMPORTS_UNUSED_IN_CHANGED_FILES);
         codeStyleScope = oneOf(map, "codeStyleScope", CODE_STYLE_SCOPE_VALUES, CODE_STYLE_OP_FILE);
+        constantConditions = oneOf(map, "constantConditions", CONSTANTS_VALUES, CONSTANTS_JLS);
         inlineParameter = oneOf(map, "inlineParameter", INLINE_PARAMETER_VALUES, INLINE_PARAMETER_HANDLER);
         nonJavaUsages = oneOf(map, "nonJavaUsages", NON_JAVA_VALUES, NON_JAVA_IDE_REWRITE);
         kotlinRoots = oneOf(map, "kotlinRoots", KOTLIN_ROOTS_VALUES, KOTLIN_ROOTS_ON);
         groovyUsages = oneOf(map, "groovyUsages", GROOVY_USAGES_VALUES, GROOVY_USAGES_INFO);
         apiGuard = oneOf(map, "apiGuard", API_GUARD_VALUES, API_GUARD_INTERNAL_PACKAGES);
         foreignOverriders = oneOf(map, "foreignOverriders", FOREIGNOVERRIDERS_VALUES, FOREIGN_OVERRIDERS_KOTLIN);
+        conditionalToIf = oneOf(map, "conditionalToIf", CONDITIONALTOIF_VALUES, CONDITIONAL_TO_IF_BRACES);
     }
 
     private ProjectSettings(final ProjectSettings base, final String nullable, final String notNull) {
@@ -141,12 +162,14 @@ public final class ProjectSettings {
         this.methodParametersLparenOnNewLine = base.methodParametersLparenOnNewLine;
         this.importCleanup = base.importCleanup;
         this.codeStyleScope = base.codeStyleScope;
+        this.constantConditions = base.constantConditions;
         this.inlineParameter = base.inlineParameter;
         this.nonJavaUsages = base.nonJavaUsages;
         this.kotlinRoots = base.kotlinRoots;
         this.groovyUsages = base.groovyUsages;
         this.apiGuard = base.apiGuard;
         this.foreignOverriders = base.foreignOverriders;
+        this.conditionalToIf = base.conditionalToIf;
         this.nullabilityStated = true;
     }
 
@@ -203,6 +226,11 @@ public final class ProjectSettings {
         return codeStyleScope;
     }
 
+    /** CONSTANTS_JLS unless a record made before that setting states CONSTANTS_LITERALS. */
+    public String constantConditions() {
+        return constantConditions;
+    }
+
     /** INLINE_PARAMETER_HANDLER unless a record made before that setting states INLINE_PARAMETER_INSPECTION. */
     public String inlineParameter() {
         return inlineParameter;
@@ -226,6 +254,11 @@ public final class ProjectSettings {
     /** FOREIGN_OVERRIDERS_KOTLIN unless a record made before that setting states FOREIGN_OVERRIDERS_OFF. */
     public String foreignOverriders() {
         return foreignOverriders;
+    }
+
+    /** CONDITIONAL_TO_IF_BRACES unless a record made before that setting states CONDITIONAL_TO_IF_CODE_STYLE. */
+    public String conditionalToIf() {
+        return conditionalToIf;
     }
 
     /** GROOVY_USAGES_INFO unless a record made before that setting states GROOVY_USAGES_REFUSE. */

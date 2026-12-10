@@ -24,12 +24,14 @@ public final class GenerationSettings {
     private final String methodParametersLparenOnNewLine;
     private final String importCleanup;
     private final String codeStyleScope;
+    private final String constantConditions;
     private final String inlineParameter;
     private final String nonJavaUsages;
     private final String kotlinRoots;
     private final String groovyUsages;
     private final String apiGuard;
     private final String foreignOverriders;
+    private final String conditionalToIf;
 
     public GenerationSettings(final ProjectSettings settings) {
         this.nullable = settings.nullable();
@@ -38,12 +40,14 @@ public final class GenerationSettings {
         this.methodParametersLparenOnNewLine = settings.methodParametersLparenOnNewLine();
         this.importCleanup = settings.importCleanup();
         this.codeStyleScope = settings.codeStyleScope();
+        this.constantConditions = settings.constantConditions();
         this.inlineParameter = settings.inlineParameter();
         this.nonJavaUsages = settings.nonJavaUsages();
         this.kotlinRoots = settings.kotlinRoots();
         this.groovyUsages = settings.groovyUsages();
         this.apiGuard = settings.apiGuard();
         this.foreignOverriders = settings.foreignOverriders();
+        this.conditionalToIf = settings.conditionalToIf();
     }
 
     /**
@@ -64,12 +68,19 @@ public final class GenerationSettings {
                 + ";lparen-newline=" + methodParametersLparenOnNewLine
                 + (ProjectSettings.IMPORTS_OP_MADE_UNUSED.equals(importCleanup) ? "" : ";imports=" + importCleanup)
                 + (ProjectSettings.CODE_STYLE_PER_LOOKUP.equals(codeStyleScope) ? "" : ";code-style=" + codeStyleScope)
+                + (ProjectSettings.CONSTANTS_LITERALS.equals(constantConditions) ? "" : ";constants=" + constantConditions)
                 + (ProjectSettings.INLINE_PARAMETER_INSPECTION.equals(inlineParameter) ? "" : ";inline-parameter=" + inlineParameter)
                 + (ProjectSettings.NON_JAVA_REFUSE.equals(nonJavaUsages) ? "" : ";non-java=" + nonJavaUsages)
                 + (ProjectSettings.KOTLIN_ROOTS_OFF.equals(kotlinRoots) ? "" : ";kotlin-roots=" + kotlinRoots)
                 + (ProjectSettings.API_GUARD_OFF.equals(apiGuard) ? "" : ";api-guard=" + apiGuard)
                 + (ProjectSettings.GROOVY_USAGES_REFUSE.equals(groovyUsages) ? "" : ";groovy-unverified=" + groovyUsages)
-                + (ProjectSettings.FOREIGN_OVERRIDERS_OFF.equals(foreignOverriders) ? "" : ";foreign-overriders=" + foreignOverriders);
+                + (ProjectSettings.FOREIGN_OVERRIDERS_OFF.equals(foreignOverriders) ? "" : ";foreign-overriders=" + foreignOverriders)
+                + (ProjectSettings.CONDITIONAL_TO_IF_CODE_STYLE.equals(conditionalToIf) ? "" : ";conditional-to-if=" + conditionalToIf);
+    }
+
+    /** Whether simplify_literal_condition decides JLS 15.29 constant expressions (see ConditionOps). */
+    public boolean jlsConstantConditions() {
+        return ProjectSettings.CONSTANTS_JLS.equals(constantConditions);
     }
 
     /** Whether inline_parameter runs the steps of IntelliJ's Inline Parameter handler (see InlineParameterOps). */
@@ -106,6 +117,14 @@ public final class GenerationSettings {
      */
     public boolean foreignOverridersKotlin() {
         return ProjectSettings.FOREIGN_OVERRIDERS_KOTLIN.equals(foreignOverriders);
+    }
+
+    /**
+     * Whether conditional_to_if adds braces to both branches of the if statement it creates, with IntelliJ's own fix
+     * (conditional-to-if=braces).
+     */
+    public boolean conditionalToIfBraces() {
+        return ProjectSettings.CONDITIONAL_TO_IF_BRACES.equals(conditionalToIf);
     }
 
     /** The importCleanup setting in force (see ImportCleanup). */
